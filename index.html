@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محاكاة تصحيح عيوب انكسار العين (Ocular Refraction Lab)</title>
+  <!-- Google Fonts: Cairo, Tajawal, and Inter for clean Arabic & English typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Tajawal', 'Inter', 'sans-serif'],
+            mono: ['Inter', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    .en-num {
+      font-family: 'Inter', sans-serif;
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom Accessible Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      background: #E2E8F0;
+      outline: none;
+      transition: opacity 0.2s;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #0284C7;
+      cursor: pointer;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+    input[type="range"]:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    input[type="range"]:disabled::-webkit-slider-thumb {
+      background: #94A3B8;
+      cursor: not-allowed;
+      transform: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#F8FAFC] text-[#0F172A] antialiased">
+
+  <!-- Toast Message Box (Replaces alert) -->
+  <div id="toastMessage" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white shadow-xl">
+    <span id="toastContent"></span>
+  </div>
+
+  <!-- Main Wrapper -->
+  <div class="mx-auto max-w-7xl px-3 py-5 sm:px-6 lg:px-8">
+
+    <!-- Top Header & Model Mode Switcher -->
+    <header class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <span class="inline-block rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-bold text-sky-800 mb-2">
+            مشروع الفيزياء التطبيقية (Applied Physics Research Project)
+          </span>
+          <h1 class="text-xl font-extrabold text-slate-900 sm:text-2xl lg:text-3xl">
+            محاكاة تصحيح عيوب انكسار العين (Ocular Refraction Lab)
+          </h1>
+          <p class="mt-1 text-xs sm:text-sm text-slate-600">
+            دراسة تأثير الطول المحوري للعين (<span class="en-num font-bold">v</span>) على قوة العدسة المصححة (<span class="en-num font-bold">P</span>) ومقارنة النموذج المثالي بالواقعي
+          </p>
+        </div>
+
+        <!-- Ideal vs Realistic Toggle -->
+        <div class="flex flex-col items-start lg:items-end gap-1.5">
+          <span class="text-xs font-bold text-slate-500">نموذج الحساب البصري (Optical Model)</span>
+          <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1">
+            <button id="btnIdeal" type="button" onclick="setModelMode('ideal')"
+              class="rounded-lg px-3.5 py-2 text-xs sm:text-sm font-bold transition-all bg-white text-sky-700 shadow-sm border border-slate-200">
+              الوضع المثالي (Ideal Model: d = 0)
+            </button>
+            <button id="btnRealistic" type="button" onclick="setModelMode('realistic')"
+              class="rounded-lg px-3.5 py-2 text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900">
+              الوضع الواقعي (Realistic Model: d &gt; 0)
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Upper Grid: Optical Bench Canvas (7 cols) & Experiment Controls (5 cols) -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+
+      <!-- Left/Main Column: Optical Bench + Formulas -->
+      <div class="lg:col-span-7 flex flex-col gap-5">
+
+        <!-- Optical Bench Simulation Card -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-800">
+              المنضدة البصرية التفاعلية (Interactive Optical Bench)
+            </h2>
+            <span id="modeBadge" class="rounded-lg border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-bold text-sky-800">
+              الوضع المثالي (Ideal Model: d = 0.0 cm)
+            </span>
+          </div>
+
+          <!-- Canvas Container -->
+          <div class="relative w-full overflow-hidden rounded-xl border border-slate-300 bg-white">
+            <canvas id="opticalCanvas" class="block w-full h-[350px] sm:h-[400px]"></canvas>
+
+            <!-- Vertically Stacked Legend Box (Colored circles only, zero color words) -->
+            <div class="absolute top-3 right-3 rounded-xl border border-slate-200 bg-white/95 backdrop-blur-sm p-3 shadow-sm">
+              <div class="mb-2 border-b border-slate-100 pb-1 text-xs font-extrabold text-slate-800">
+                مفتاح المحاكاة (Legend)
+              </div>
+              <ul class="flex flex-col gap-1.5 text-xs font-bold text-slate-700">
+                <li class="flex items-center gap-2">
+                  <span class="inline-block h-3 w-3 rounded-full bg-[#EF4444] shrink-0"></span>
+                  <span>الأشعة الضوئية (Incident Rays)</span>
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="inline-block h-3 w-3 rounded-full bg-[#D97706] shrink-0"></span>
+                  <span>العدسة المصححة (Corrective Lens)</span>
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="inline-block h-3 w-3 rounded-full bg-[#06B6D4] shrink-0"></span>
+                  <span>عدسة العين (Crystalline Lens)</span>
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-0.5 shrink-0">
+                    <span class="inline-block h-3 w-3 rounded-full bg-[#111827]"></span>
+                    <span class="inline-block h-3 w-3 rounded-full bg-[#16A34A]"></span>
+                  </span>
+                  <span>البؤرة (Focus)</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Focus Alignment Status Bar -->
+          <div id="statusBar" class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-900 transition-colors">
+            <div class="flex items-center gap-2.5">
+              <span id="statusDot" class="h-3.5 w-3.5 rounded-full bg-[#16A34A] shrink-0"></span>
+              <span id="statusLabel" class="text-sm sm:text-base font-extrabold">
+                البؤرة على الشبكية بدقة (Retinal Focus Achieved)
+              </span>
+            </div>
+            <span id="deltaXBadge" class="en-num rounded-lg bg-white/90 px-2.5 py-1 text-xs sm:text-sm font-bold text-slate-800 border border-slate-200">
+              Δx = 0.00 mm
+            </span>
+          </div>
+        </div>
+
+        <!-- Vertically Stacked Governing Equations Box -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h3 class="mb-3 text-sm sm:text-base font-extrabold text-slate-800">
+            المعادلات الفيزيائية المستخدمة (Governing Equations)
+          </h3>
+          <div class="flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs sm:text-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+              <span class="font-bold text-slate-700">القدرة الطبيعية للعين (Emmetropic Power):</span>
+              <code class="en-num rounded border border-slate-200 bg-white px-2.5 py-1 font-bold text-slate-900">
+                P_normal = 60.00 D (v_0 = 1.67 cm)
+              </code>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+              <span class="font-bold text-slate-700">قوة العدسة المثالية (Ideal Power):</span>
+              <code class="en-num rounded border border-slate-200 bg-white px-2.5 py-1 font-bold text-sky-700">
+                P_ideal = (1 / v) - P_normal
+              </code>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+              <span class="font-bold text-slate-700">قوة العدسة الواقعية (Realistic Power):</span>
+              <code class="en-num rounded border border-slate-200 bg-white px-2.5 py-1 font-bold text-amber-700">
+                P_realistic = P_ideal / (1 - d · P_ideal)
+              </code>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-slate-700">البعد البؤري للعدسة (Focal Length):</span>
+              <code class="en-num rounded border border-slate-200 bg-white px-2.5 py-1 font-bold text-slate-900">
+                f (cm) = 100 / P
+              </code>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Controls, Sliders & Live Calculations -->
+      <div class="lg:col-span-5 flex flex-col gap-5">
+
+        <!-- Presets & Sliders Card -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 class="mb-3 text-base sm:text-lg font-extrabold text-slate-800">
+            لوحة التحكم والتجريب (Experiment Controls)
+          </h2>
+
+          <!-- Clinical Presets -->
+          <div class="mb-5">
+            <span class="mb-2 block text-xs font-bold text-slate-500">
+              حالات بصرية جاهزة (Clinical Presets)
+            </span>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="applyPreset('hyperopia')"
+                class="rounded-xl border border-slate-200 bg-slate-50 px-2 py-2.5 text-xs font-bold text-slate-800 hover:border-amber-300 hover:bg-amber-50 hover:text-amber-900 transition-all">
+                طول نظر
+                <span class="block text-[11px] font-medium text-slate-500">(Hyperopia)</span>
+              </button>
+              <button type="button" onclick="applyPreset('emmetropia')"
+                class="rounded-xl border border-slate-200 bg-slate-50 px-2 py-2.5 text-xs font-bold text-slate-800 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900 transition-all">
+                عين سليمة
+                <span class="block text-[11px] font-medium text-slate-500">(Emmetropia)</span>
+              </button>
+              <button type="button" onclick="applyPreset('myopia')"
+                class="rounded-xl border border-slate-200 bg-slate-50 px-2 py-2.5 text-xs font-bold text-slate-800 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-900 transition-all">
+                قصر نظر
+                <span class="block text-[11px] font-medium text-slate-500">(Myopia)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive Sliders -->
+          <div class="flex flex-col gap-4">
+
+            <!-- Slider 1: Axial Length v -->
+            <div class="rounded-xl border border-slate-100 bg-slate-50/80 p-3.5">
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="sliderV" class="text-xs sm:text-sm font-bold text-slate-800">
+                  الطول المحوري للعين (Axial Length v)
+                </label>
+                <span id="readoutV" class="en-num rounded-lg bg-sky-100 px-2.5 py-0.5 text-xs sm:text-sm font-extrabold text-sky-900">
+                  1.67 cm
+                </span>
+              </div>
+              <input id="sliderV" type="range" min="1.45" max="2.00" step="0.01" value="1.67" class="w-full" />
+              <div class="mt-1.5 flex justify-between text-[11px] font-semibold text-slate-500">
+                <span class="en-num">1.45 cm</span>
+                <span id="readoutInvV" class="en-num font-bold text-slate-700">1/v = 60.00 m⁻¹</span>
+                <span class="en-num">2.00 cm</span>
+              </div>
+            </div>
+
+            <!-- Slider 2: Corrective Lens Power P_lens -->
+            <div class="rounded-xl border border-slate-100 bg-slate-50/80 p-3.5">
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="sliderP" class="text-xs sm:text-sm font-bold text-slate-800">
+                  قوة العدسة المصححة (Corrective Power P)
+                </label>
+                <span id="readoutP" class="en-num rounded-lg bg-amber-100 px-2.5 py-0.5 text-xs sm:text-sm font-extrabold text-amber-900">
+                  0.00 D
+                </span>
+              </div>
+              <input id="sliderP" type="range" min="-12.00" max="12.00" step="0.25" value="0.00" class="w-full" />
+              <div class="mt-1.5 flex justify-between text-[11px] font-semibold text-slate-500">
+                <span>مقعرة (<span class="en-num">-12.00 D</span>)</span>
+                <span id="lensTypeLabel" class="font-bold text-slate-600">مخفية (No Lens)</span>
+                <span>محدبة (<span class="en-num">+12.00 D</span>)</span>
+              </div>
+            </div>
+
+            <!-- Slider 3: Vertex Distance d (Locked at 0 in Ideal Mode) -->
+            <div id="vertexBox" class="rounded-xl border border-slate-200 bg-slate-100/80 p-3.5 transition-all">
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="sliderD" class="text-xs sm:text-sm font-bold text-slate-700">
+                  المسافة القمية للنظارة (Vertex Distance d)
+                </label>
+                <span id="readoutD" class="en-num rounded-lg bg-slate-200 px-2.5 py-0.5 text-xs sm:text-sm font-extrabold text-slate-700">
+                  0.0 cm (مقفل)
+                </span>
+              </div>
+              <input id="sliderD" type="range" min="0.5" max="3.5" step="0.1" value="1.5" disabled class="w-full" />
+              <p id="vertexNote" class="mt-1.5 text-[11px] font-semibold text-slate-500">
+                مقفل تلقائياً عند <span class="en-num font-bold">0.0 cm</span> في الوضع المثالي (Ideal Model).
+              </p>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Live Calculation Cards -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h3 class="mb-3 text-sm sm:text-base font-extrabold text-slate-800">
+            النتائج الفيزيائية اللحظية (Live Calculation Cards)
+          </h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div class="text-[11px] font-bold text-slate-500">القوة المثالية (P_ideal)</div>
+              <div id="cardPIdeal" class="en-num mt-1 text-lg font-extrabold text-sky-700">0.00 D</div>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div class="text-[11px] font-bold text-slate-500">القوة الواقعية (P_realistic)</div>
+              <div id="cardPReal" class="en-num mt-1 text-lg font-extrabold text-amber-700">0.00 D</div>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div class="text-[11px] font-bold text-slate-500">البعد البؤري (Focal Length f)</div>
+              <div id="cardFocal" class="en-num mt-1 text-lg font-extrabold text-slate-800">∞ cm</div>
+            </div>
+            <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
+              <div class="text-[11px] font-bold text-amber-900">نسبة الخطأ (Error %)</div>
+              <div id="cardError" class="en-num mt-1 text-lg font-extrabold text-amber-900">0.00%</div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="mt-4 flex flex-wrap gap-2.5">
+            <button type="button" onclick="recordTrial()"
+              class="flex-1 rounded-xl bg-sky-600 px-4 py-3 text-xs sm:text-sm font-extrabold text-white shadow-sm hover:bg-sky-700 active:scale-[0.99] transition-all">
+              + تسجيل القراءة في الجدول (Record Trial)
+            </button>
+            <button type="button" onclick="clearLog()"
+              class="rounded-xl border border-slate-300 bg-white px-4 py-3 text-xs sm:text-sm font-bold text-slate-700 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-800 transition-all">
+              مسح السجل (Clear Log)
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Bottom Section: Live Interactive Graph (5 cols) & 8-Column Data Table (7 cols) -->
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+
+      <!-- Live Interactive Graph Card -->
+      <div class="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-800">
+            العلاقة البيانية الحية (Live Graph: P vs 1/v)
+          </h2>
+          <span class="rounded-lg bg-sky-50 border border-sky-200 px-2.5 py-1 text-xs font-bold text-sky-800">
+            علاقة خطية (Linear)
+          </span>
+        </div>
+        <p class="mb-3 text-xs text-slate-500">
+          الخط المتقطع يمثل العلاقة النظرية (<span class="en-num font-bold">P = 1/v - 60</span>)، والحلقة الذهبية تمثل القراءة الحالية، والنقاط تمثل القراءات المسجلة.
+        </p>
+        <!-- Dedicated Graph Container with Explicit Height -->
+        <div id="graphContainer" class="relative w-full h-[320px] rounded-xl border border-slate-200 bg-white overflow-hidden">
+          <canvas id="graphCanvas" class="block w-full h-[320px]"></canvas>
+        </div>
+      </div>
+
+      <!-- 8-Column Experimental Data Table Card -->
+      <div class="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-800">
+              سجل البيانات التجريبية (Experimental Data Log)
+            </h2>
+            <p class="text-xs text-slate-500">
+              جدول منظم من 8 أعمدة لتوثيق التجارب وحساب نسبة الخطأ بين النموذج المثالي والواقعي
+            </p>
+          </div>
+          <button type="button" onclick="exportCSV()"
+            class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-all">
+            تصدير الملف (Export CSV)
+          </button>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full min-w-[780px] table-fixed border-collapse text-right text-xs">
+            <thead class="bg-slate-100 text-slate-800 font-extrabold border-b border-slate-200">
+              <tr>
+                <th class="w-[5%] px-2 py-3 text-center">#</th>
+                <th class="w-[18%] px-2 py-3">الحالة (Condition)</th>
+                <th class="w-[13%] px-2 py-3">الطول المحوري v (cm)</th>
+                <th class="w-[13%] px-2 py-3">مقلوب الطول 1/v (m⁻¹)</th>
+                <th class="w-[13%] px-2 py-3">العدسة المستخدمة P_lens (D)</th>
+                <th class="w-[13%] px-2 py-3">القوة المطلوبة Target P (D)</th>
+                <th class="w-[12%] px-2 py-3">البعد البؤري f (cm)</th>
+                <th class="w-[13%] px-2 py-3">نسبة الخطأ (Error %)</th>
+              </tr>
+            </thead>
+            <tbody id="dataTableBody" class="divide-y divide-slate-200 bg-white font-semibold text-slate-700">
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. Physical Constants & Application State
+    // =========================================================
+    const P_NORMAL = 60.00; // Normal emmetropic eye refracting power in Diopters
+    const V_NORMAL_CM = 100 / P_NORMAL; // ~1.6667 cm
+
+    const state = {
+      model: 'ideal',      // 'ideal' or 'realistic'
+      v_cm: 1.67,          // Axial length in cm (1.45 - 2.00)
+      p_lens: 0.00,        // Corrective lens power in Diopters (-12.00 to +12.00)
+      d_cm: 0.0,           // Vertex distance in cm (0 in ideal, 0.5 - 3.5 in realistic)
+      trials: []           // Array of recorded experimental trials
+    };
+
+    // Canvas & Control References
+    const opticalCanvas = document.getElementById('opticalCanvas');
+    const opticalCtx = opticalCanvas.getContext('2d');
+    const graphCanvas = document.getElementById('graphCanvas');
+    const graphCtx = graphCanvas.getContext('2d');
+
+    const sliderV = document.getElementById('sliderV');
+    const sliderP = document.getElementById('sliderP');
+    const sliderD = document.getElementById('sliderD');
+
+    // =========================================================
+    // 2. Custom Toast Notification (No alert() used)
+    // =========================================================
+    let toastTimeout = null;
+    function showToast(message) {
+      const box = document.getElementById('toastMessage');
+      const content = document.getElementById('toastContent');
+      content.textContent = message;
+      box.classList.remove('hidden');
+      box.classList.add('flex');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        box.classList.add('hidden');
+        box.classList.remove('flex');
+      }, 2600);
+    }
+
+    // =========================================================
+    // 3. Core Ocular Refraction Physics Engine
+    // =========================================================
+    function computePhysics() {
+      // Snap 1.67 cm to exact 100/60 m so normal eye gives exact 0.00 D
+      const v_m = Math.abs(state.v_cm - 1.67) < 0.004 ? (1 / P_NORMAL) : (state.v_cm / 100);
+      const inv_v = 1 / v_m; // m^-1
+
+      // 1) Ideal thin-lens formula: P_ideal = (1 / v) - P_normal
+      const p_ideal = inv_v - P_NORMAL;
+
+      // 2) Vertex distance d in meters (0 in Ideal mode, d_cm/100 in Realistic mode)
+      const d_m = state.model === 'ideal' ? 0 : (state.d_cm / 100);
+
+      // 3) Realistic vertex distance formula: P_realistic = P_ideal / (1 - d * P_ideal)
+      // Always compute P_realistic using active d (or 1.5 cm reference if in ideal mode so user sees comparison)
+      const d_ref_m = state.model === 'realistic' ? d_m : 0.015;
+      const denomRef = 1 - (d_ref_m * p_ideal);
+      const p_realistic = Math.abs(denomRef) > 0.05 ? (p_ideal / denomRef) : p_ideal;
+
+      // Active target power required for the selected mode
+      const target_p = state.model === 'ideal' ? p_ideal : p_realistic;
+
+      // Effective power of user's corrective lens at corneal plane
+      const effDenom = 1 - (d_m * state.p_lens);
+      const p_lens_eff = Math.abs(effDenom) > 0.05 ? (state.p_lens / effDenom) : state.p_lens;
+
+      // Total eye + corrective lens refracting power
+      const p_total = P_NORMAL + p_lens_eff;
+
+      // Focal distance from eye lens (cm)
+      const f_image_cm = (1 / p_total) * 100;
+
+      // Focus displacement relative to retina (mm)
+      const delta_x_mm = (f_image_cm - (v_m * 100)) * 10;
+
+      // Focal length of corrective lens itself (cm)
+      const f_lens_cm = Math.abs(state.p_lens) >= 0.01 ? (100 / state.p_lens) : Infinity;
+
+      // Percentage Error between Ideal and Realistic powers: |(P_realistic - P_ideal) / P_realistic| * 100
+      let error_pct = 0;
+      if (Math.abs(p_realistic) > 0.05) {
+        error_pct = Math.abs((p_realistic - p_ideal) / p_realistic) * 100;
+      }
+
+      // Condition classification
+      let conditionText = 'عين سليمة (Emmetropia)';
+      if (v_m > (1 / P_NORMAL) + 0.00015) {
+        conditionText = 'قصر نظر (Myopia)';
+      } else if (v_m < (1 / P_NORMAL) - 0.00015) {
+        conditionText = 'طول نظر (Hyperopia)';
+      }
+
+      // Alignment check (within ±0.25 D tolerance)
+      const isAligned = Math.abs(state.p_lens - target_p) <= 0.26;
+
+      return {
+        v_cm_actual: v_m * 100,
+        inv_v,
+        p_ideal,
+        p_realistic,
+        target_p,
+        f_image_cm,
+        delta_x_mm,
+        f_lens_cm,
+        error_pct,
+        conditionText,
+        isAligned
+      };
+    }
+
+    // =========================================================
+    // 4. Mode Switching & Clinical Presets
+    // =========================================================
+    function setModelMode(mode) {
+      state.model = mode;
+      const btnIdeal = document.getElementById('btnIdeal');
+      const btnRealistic = document.getElementById('btnRealistic');
+      const vertexBox = document.getElementById('vertexBox');
+      const readoutD = document.getElementById('readoutD');
+      const vertexNote = document.getElementById('vertexNote');
+      const modeBadge = document.getElementById('modeBadge');
+
+      if (mode === 'ideal') {
+        btnIdeal.className = 'rounded-lg px-3.5 py-2 text-xs sm:text-sm font-bold transition-all bg-white text-sky-700 shadow-sm border border-slate-200';
+        btnRealistic.className = 'rounded-lg px-3.5 py-2 text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900';
+
+        // Lock slider d automatically at 0.0 cm
+        state.d_cm = 0.0;
+        sliderD.disabled = true;
+        vertexBox.className = 'rounded-xl border border-slate-200 bg-slate-100/80 p-3.5 transition-all';
+        readoutD.textContent = '0.0 cm (مقفل)';
+        readoutD.className = 'en-num rounded-lg bg-slate-200 px-2.5 py-0.5 text-xs sm:text-sm font-extrabold text-slate-700';
+        vertexNote.innerHTML = 'مقفل تلقائياً عند <span class="en-num font-bold">0.0 cm</span> في الوضع المثالي (Ideal Model).';
+        modeBadge.textContent = 'الوضع المثالي (Ideal Model: d = 0.0 cm)';
+      } else {
+        btnRealistic.className = 'rounded-lg px-3.5 py-2 text-xs sm:text-sm font-bold transition-all bg-white text-amber-700 shadow-sm border border-amber-200';
+        btnIdeal.className = 'rounded-lg px-3.5 py-2 text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900';
+
+        // Unlock slider d (default 1.5 cm)
+        sliderD.disabled = false;
+        state.d_cm = parseFloat(sliderD.value) || 1.5;
+        vertexBox.className = 'rounded-xl border border-amber-200 bg-amber-50/40 p-3.5 transition-all';
+        readoutD.textContent = `${state.d_cm.toFixed(1)} cm`;
+        readoutD.className = 'en-num rounded-lg bg-amber-100 px-2.5 py-0.5 text-xs sm:text-sm font-extrabold text-amber-900';
+        vertexNote.innerHTML = 'العدسة تبعد مسافة حقيقية عن القرنية (<span class="en-num font-bold">d &gt; 0</span>) مما يغير القوة الفعالة.';
+        modeBadge.textContent = `الوضع الواقعي (Realistic Model: d = ${state.d_cm.toFixed(1)} cm)`;
+      }
+      updateSimulation();
+    }
+
+    function applyPreset(preset) {
+      if (preset === 'hyperopia') {
+        state.v_cm = 1.54; // Short eye -> hyperopia (+5.00 D needed)
+        state.p_lens = 0.00;
+      } else if (preset === 'emmetropia') {
+        state.v_cm = 1.67; // Normal eye -> 0.00 D
+        state.p_lens = 0.00;
+      } else if (preset === 'myopia') {
+        state.v_cm = 1.82; // Long eye -> myopia (-5.00 D needed)
+        state.p_lens = 0.00;
+      }
+      sliderV.value = state.v_cm.toFixed(2);
+      sliderP.value = state.p_lens.toFixed(2);
+      updateSimulation();
+    }
+
+    // Slider Input Listeners
+    sliderV.addEventListener('input', (e) => {
+      state.v_cm = parseFloat(e.target.value);
+      updateSimulation();
+    });
+
+    sliderP.addEventListener('input', (e) => {
+      state.p_lens = parseFloat(e.target.value);
+      updateSimulation();
+    });
+
+    sliderD.addEventListener('input', (e) => {
+      if (state.model === 'realistic') {
+        state.d_cm = parseFloat(e.target.value);
+        document.getElementById('readoutD').textContent = `${state.d_cm.toFixed(1)} cm`;
+        document.getElementById('modeBadge').textContent = `الوضع الواقعي (Realistic Model: d = ${state.d_cm.toFixed(1)} cm)`;
+        updateSimulation();
+      }
+    });
+
+    // =========================================================
+    // 5. Update Readouts, Status Banner & Both Canvases
+    // =========================================================
+    function formatSigned(val, decimals = 2, unit = '') {
+      const sign = val > 0.004 ? '+' : '';
+      return `${sign}${val.toFixed(decimals)}${unit ? ' ' + unit : ''}`;
+    }
+
+    function updateSimulation() {
+      const phys = computePhysics();
+
+      // Update slider readouts
+      document.getElementById('readoutV').textContent = `${state.v_cm.toFixed(2)} cm`;
+      document.getElementById('readoutInvV').textContent = `1/v = ${phys.inv_v.toFixed(2)} m⁻¹`;
+      document.getElementById('readoutP').textContent = formatSigned(state.p_lens, 2, 'D');
+
+      // Lens shape label
+      const lensLabel = document.getElementById('lensTypeLabel');
+      if (Math.abs(state.p_lens) < 0.01) {
+        lensLabel.textContent = 'مخفية (No Lens: 0.00 D)';
+        lensLabel.className = 'font-bold text-slate-500';
+      } else if (state.p_lens < 0) {
+        lensLabel.textContent = 'مقعرة مفرقة (Biconcave)';
+        lensLabel.className = 'font-bold text-amber-700';
+      } else {
+        lensLabel.textContent = 'محدبة مجمعة (Biconvex)';
+        lensLabel.className = 'font-bold text-amber-700';
+      }
+
+      // Update Calculation Cards
+      document.getElementById('cardPIdeal').textContent = formatSigned(phys.p_ideal, 2, 'D');
+      document.getElementById('cardPReal').textContent = formatSigned(phys.p_realistic, 2, 'D');
+      document.getElementById('cardFocal').textContent = isFinite(phys.f_lens_cm)
+        ? formatSigned(phys.f_lens_cm, 1, 'cm')
+        : '∞ cm';
+      document.getElementById('cardError').textContent = `${phys.error_pct.toFixed(2)}%`;
+
+      // Update Status Banner (Green #16A34A for aligned, Dark Crimson #B91C1C for misaligned)
+      const statusBar = document.getElementById('statusBar');
+      const statusDot = document.getElementById('statusDot');
+      const statusLabel = document.getElementById('statusLabel');
+      const deltaXBadge = document.getElementById('deltaXBadge');
+
+      deltaXBadge.textContent = `Δx = ${formatSigned(phys.delta_x_mm, 2, 'mm')}`;
+
+      if (phys.isAligned) {
+        statusBar.className = 'mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-900 transition-colors';
+        statusDot.style.backgroundColor = '#16A34A';
+        statusLabel.textContent = 'البؤرة على الشبكية بدقة (Retinal Focus Achieved)';
+      } else {
+        statusBar.className = 'mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[#B91C1C] transition-colors';
+        statusDot.style.backgroundColor = '#B91C1C';
+        if (phys.delta_x_mm < 0) {
+          statusLabel.textContent = 'انحراف البؤرة أمام الشبكية (Myopic Shift: In Front of Retina)';
+        } else {
+          statusLabel.textContent = 'انحراف البؤرة خلف الشبكية (Hyperopic Shift: Behind Retina)';
+        }
+      }
+
+      drawOpticalBench(phys);
+      drawLiveGraph(phys);
+    }
+
+    // =========================================================
+    // 6. Optical Bench Canvas Rendering (High-DPI Safe)
+    // =========================================================
+    function prepareCanvas(canvas, ctx, fallbackH) {
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width > 0 ? rect.width : (canvas.parentElement ? canvas.parentElement.clientWidth : 600);
+      const h = rect.height > 0 ? rect.height : fallbackH;
+      const dpr = window.devicePixelRatio || 1;
+
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { w, h };
+    }
+
+    function drawRayArrow(ctx, x1, y1, x2, y2, color) {
+      const headLen = 8;
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawOpticalBench(phys) {
+      const { w, h } = prepareCanvas(opticalCanvas, opticalCtx, 380);
+      opticalCtx.clearRect(0, 0, w, h);
+
+      // Subtle laboratory grid
+      opticalCtx.strokeStyle = '#F1F5F9';
+      opticalCtx.lineWidth = 1;
+      for (let x = 0; x < w; x += 24) {
+        opticalCtx.beginPath();
+        opticalCtx.moveTo(x, 0);
+        opticalCtx.lineTo(x, h);
+        opticalCtx.stroke();
+      }
+      for (let y = 0; y < h; y += 24) {
+        opticalCtx.beginPath();
+        opticalCtx.moveTo(0, y);
+        opticalCtx.lineTo(w, y);
+        opticalCtx.stroke();
+      }
+
+      // Optical Axis (Dashed horizontal line extending behind retina)
+      const axisY = h * 0.55;
+      opticalCtx.save();
+      opticalCtx.strokeStyle = '#94A3B8';
+      opticalCtx.lineWidth = 1.6;
+      opticalCtx.setLineDash([6, 5]);
+      opticalCtx.beginPath();
+      opticalCtx.moveTo(20, axisY);
+      opticalCtx.lineTo(w - 18, axisY);
+      opticalCtx.stroke();
+      opticalCtx.restore();
+
+      // Layout coordinates (leave clear space on right for Legend and behind-retina focus)
+      const usableW = Math.max(w - 205, w * 0.60);
+      const startRayX = 26;
+      const eyeLensX = usableW * 0.50;
+
+      // Corrective lens X shifts left as vertex distance d increases
+      const baseGap = 62;
+      const dShiftPx = state.model === 'realistic' ? (state.d_cm * 14) : 0;
+      const corrLensX = Math.max(startRayX + 32, eyeLensX - baseGap - dShiftPx);
+
+      // Map axial length v (1.45 to 2.00 cm) to Retina X distance
+      const normV = (state.v_cm - 1.45) / (2.00 - 1.45);
+      const minRetinaDist = Math.min(112, usableW * 0.25);
+      const maxRetinaDist = Math.min(182, usableW * 0.40);
+      const retinaDistPx = minRetinaDist + normV * (maxRetinaDist - minRetinaDist);
+      const retinaX = eyeLensX + retinaDistPx;
+
+      const pxPerCm = retinaDistPx / phys.v_cm_actual;
+
+      // A. Bold Black Eye Outline (lineWidth = 4) & Green Retina Focal Arc
+      const eyeRadiusY = 76;
+      opticalCtx.save();
+      opticalCtx.strokeStyle = '#0F172A';
+      opticalCtx.lineWidth = 4;
+      opticalCtx.beginPath();
+      opticalCtx.ellipse(eyeLensX + retinaDistPx * 0.48, axisY, retinaDistPx * 0.54, eyeRadiusY, 0, 0, Math.PI * 2);
+      opticalCtx.stroke();
+
+      // Retina highlight arc
+      opticalCtx.strokeStyle = '#16A34A';
+      opticalCtx.lineWidth = 6;
+      opticalCtx.beginPath();
+      opticalCtx.ellipse(eyeLensX + retinaDistPx * 0.48, axisY, retinaDistPx * 0.54, eyeRadiusY, 0, -0.46, 0.46);
+      opticalCtx.stroke();
+
+      opticalCtx.fillStyle = '#0F172A';
+      opticalCtx.font = 'bold 12px Cairo, sans-serif';
+      opticalCtx.textAlign = 'center';
+      opticalCtx.fillText('الشبكية (Retina)', retinaX, axisY + eyeRadiusY + 20);
+      opticalCtx.restore();
+
+      // B. Turquoise Crystalline Eye Lens (#06B6D4)
+      opticalCtx.save();
+      opticalCtx.fillStyle = 'rgba(6, 182, 212, 0.24)';
+      opticalCtx.strokeStyle = '#06B6D4';
+      opticalCtx.lineWidth = 3.5;
+      opticalCtx.beginPath();
+      opticalCtx.ellipse(eyeLensX, axisY, 11, 46, 0, 0, Math.PI * 2);
+      opticalCtx.fill();
+      opticalCtx.stroke();
+
+      opticalCtx.fillStyle = '#0E7490';
+      opticalCtx.font = 'bold 12px Cairo, sans-serif';
+      opticalCtx.textAlign = 'center';
+      opticalCtx.fillText('عدسة العين', eyeLensX, axisY - 56);
+      opticalCtx.restore();
+
+      // C. Golden Corrective Lens (#D97706) — Completely hidden when P = 0.00 D
+      const hasLens = Math.abs(state.p_lens) >= 0.01;
+      if (hasLens) {
+        const lensHalfH = 54;
+        const curve = Math.min(14, Math.abs(state.p_lens) * 1.15);
+        opticalCtx.save();
+        opticalCtx.fillStyle = 'rgba(217, 119, 6, 0.22)';
+        opticalCtx.strokeStyle = '#D97706';
+        opticalCtx.lineWidth = 3.5;
+        opticalCtx.beginPath();
+
+        if (state.p_lens > 0) {
+          // Biconvex (محدبة)
+          opticalCtx.moveTo(corrLensX, axisY - lensHalfH);
+          opticalCtx.quadraticCurveTo(corrLensX + curve, axisY, corrLensX, axisY + lensHalfH);
+          opticalCtx.quadraticCurveTo(corrLensX - curve, axisY, corrLensX, axisY - lensHalfH);
+        } else {
+          // Biconcave (مقعرة)
+          const edgeW = 6 + curve * 0.6;
+          opticalCtx.moveTo(corrLensX - edgeW, axisY - lensHalfH);
+          opticalCtx.lineTo(corrLensX + edgeW, axisY - lensHalfH);
+          opticalCtx.quadraticCurveTo(corrLensX + 2, axisY, corrLensX + edgeW, axisY + lensHalfH);
+          opticalCtx.lineTo(corrLensX - edgeW, axisY + lensHalfH);
+          opticalCtx.quadraticCurveTo(corrLensX - 2, axisY, corrLensX - edgeW, axisY - lensHalfH);
+        }
+        opticalCtx.closePath();
+        opticalCtx.fill();
+        opticalCtx.stroke();
+
+        opticalCtx.fillStyle = '#B45309';
+        opticalCtx.font = 'bold 12px Cairo, sans-serif';
+        opticalCtx.textAlign = 'center';
+        opticalCtx.fillText('العدسة المصححة', corrLensX, axisY - lensHalfH - 12);
+        opticalCtx.restore();
+      }
+
+      // D. Bright Red Light Rays (#EF4444)
+      const rayOffsets = [-34, -17, 17, 34];
+      const rawFocusX = eyeLensX + (phys.f_image_cm * pxPerCm);
+      const maxBehindX = Math.min(w - 28, retinaX + 85);
+      const focusX = Math.min(rawFocusX, maxBehindX);
+      const retinaStopX = retinaX - 3;
+      const isBehindRetina = !phys.isAligned && (rawFocusX > retinaStopX + 2);
+
+      opticalCtx.save();
+      opticalCtx.strokeStyle = '#EF4444';
+      opticalCtx.lineWidth = 2.4;
+
+      rayOffsets.forEach((y0) => {
+        const startY = axisY + y0;
+        let yAtEye = startY;
+
+        opticalCtx.beginPath();
+        opticalCtx.setLineDash([]);
+        opticalCtx.moveTo(startRayX, startY);
+
+        if (hasLens) {
+          opticalCtx.lineTo(corrLensX, startY);
+          const y0_m = y0 / (pxPerCm * 100);
+          const slopeCorr = -y0_m * state.p_lens;
+          yAtEye = startY + slopeCorr * (eyeLensX - corrLensX);
+          opticalCtx.lineTo(eyeLensX, yAtEye);
+        } else {
+          opticalCtx.lineTo(eyeLensX, startY);
+        }
+
+        // Solid ray from eye lens to retina boundary
+        const dxToFocus = focusX - eyeLensX;
+        const dyToFocus = axisY - yAtEye;
+        const slopeEye = dxToFocus !== 0 ? (dyToFocus / dxToFocus) : 0;
+        const yAtRetina = yAtEye + slopeEye * (retinaStopX - eyeLensX);
+
+        opticalCtx.lineTo(retinaStopX, yAtRetina);
+        opticalCtx.stroke();
+
+        // Dashed red ray extensions behind retina in Hyperopia
+        if (isBehindRetina) {
+          opticalCtx.save();
+          opticalCtx.beginPath();
+          opticalCtx.setLineDash([4, 4]);
+          opticalCtx.strokeStyle = 'rgba(239, 68, 68, 0.78)';
+          opticalCtx.lineWidth = 2;
+          opticalCtx.moveTo(retinaStopX, yAtRetina);
+          opticalCtx.lineTo(focusX, axisY);
+          opticalCtx.stroke();
+          opticalCtx.restore();
+        }
+
+        const arrowX = hasLens ? (startRayX + corrLensX) * 0.55 : (startRayX + eyeLensX) * 0.45;
+        drawRayArrow(opticalCtx, startRayX, startY, arrowX, startY, '#EF4444');
+      });
+      opticalCtx.restore();
+
+      // E. Focal Point Marker: Black (#111827) when misaligned, Green (#16A34A) when aligned on retina
+      const focusColor = phys.isAligned ? '#16A34A' : '#111827';
+      const markerX = phys.isAligned ? retinaStopX : focusX;
+
+      opticalCtx.save();
+      opticalCtx.fillStyle = phys.isAligned ? 'rgba(22, 163, 74, 0.25)' : 'rgba(17, 24, 39, 0.18)';
+      opticalCtx.beginPath();
+      opticalCtx.arc(markerX, axisY, 10, 0, Math.PI * 2);
+      opticalCtx.fill();
+
+      opticalCtx.fillStyle = focusColor;
+      opticalCtx.beginPath();
+      opticalCtx.arc(markerX, axisY, 5.5, 0, Math.PI * 2);
+      opticalCtx.fill();
+
+      opticalCtx.fillStyle = focusColor;
+      opticalCtx.font = 'bold 12px Cairo, sans-serif';
+      opticalCtx.textAlign = 'center';
+      opticalCtx.fillText('البؤرة', markerX, axisY - 15);
+      opticalCtx.restore();
+    }
+
+    // =========================================================
+    // 7. Live Interactive Graph Canvas (P vs 1/v)
+    // =========================================================
+    function drawLiveGraph(phys) {
+      const { w, h } = prepareCanvas(graphCanvas, graphCtx, 320);
+      graphCtx.clearRect(0, 0, w, h);
+
+      // Generous margins so axis labels and tick numbers NEVER clip or overlap
+      const padLeft = 65;
+      const padRight = 30;
+      const padTop = 30;
+      const padBottom = 55;
+
+      const plotW = Math.max(80, w - padLeft - padRight);
+      const plotH = Math.max(80, h - padTop - padBottom);
+
+      const xMin = 50; // 1/v min (m^-1)
+      const xMax = 70; // 1/v max (m^-1)
+      const yMin = -10; // P min (D)
+      const yMax = 10;  // P max (D)
+
+      const toX = (invV) => padLeft + ((invV - xMin) / (xMax - xMin)) * plotW;
+      const toY = (pVal) => padTop + ((yMax - pVal) / (yMax - yMin)) * plotH;
+
+      graphCtx.save();
+      graphCtx.font = '600 11px Inter, sans-serif';
+      graphCtx.fillStyle = '#475569';
+
+      // Horizontal Grid Lines & Y-Axis Ticks
+      [-10, -5, 0, 5, 10].forEach((yv) => {
+        const py = toY(yv);
+        graphCtx.strokeStyle = yv === 0 ? '#94A3B8' : '#E2E8F0';
+        graphCtx.lineWidth = yv === 0 ? 1.5 : 1;
+        graphCtx.beginPath();
+        graphCtx.moveTo(padLeft, py);
+        graphCtx.lineTo(w - padRight, py);
+        graphCtx.stroke();
+
+        graphCtx.textAlign = 'right';
+        graphCtx.textBaseline = 'middle';
+        graphCtx.fillText(yv > 0 ? `+${yv}` : `${yv}`, padLeft - 10, py);
+      });
+
+      // Vertical Grid Lines & X-Axis Ticks
+      [50, 55, 60, 65, 70].forEach((xv) => {
+        const px = toX(xv);
+        graphCtx.strokeStyle = '#E2E8F0';
+        graphCtx.lineWidth = 1;
+        graphCtx.beginPath();
+        graphCtx.moveTo(px, padTop);
+        graphCtx.lineTo(px, h - padBottom);
+        graphCtx.stroke();
+
+        graphCtx.textAlign = 'center';
+        graphCtx.textBaseline = 'top';
+        graphCtx.fillText(`${xv}`, px, h - padBottom + 8);
+      });
+
+      // Primary Axes Lines
+      graphCtx.strokeStyle = '#0F172A';
+      graphCtx.lineWidth = 2;
+      graphCtx.beginPath();
+      graphCtx.moveTo(padLeft, padTop);
+      graphCtx.lineTo(padLeft, h - padBottom);
+      graphCtx.lineTo(w - padRight, h - padBottom);
+      graphCtx.stroke();
+
+      // Axis Titles (Well-separated from tick values)
+      graphCtx.fillStyle = '#0F172A';
+      graphCtx.font = 'bold 12px Cairo, sans-serif';
+      graphCtx.textAlign = 'center';
+      graphCtx.fillText('مقلوب الطول المحوري 1/v (m⁻¹)', padLeft + plotW / 2, h - 14);
+
+      graphCtx.save();
+      graphCtx.translate(18, padTop + plotH / 2);
+      graphCtx.rotate(-Math.PI / 2);
+      graphCtx.textAlign = 'center';
+      graphCtx.fillText('القوة المصححة P (D)', 0, 0);
+      graphCtx.restore();
+
+      // Theoretical Linear Line: P = (1/v) - 60
+      graphCtx.save();
+      graphCtx.strokeStyle = '#0284C7';
+      graphCtx.lineWidth = 2.2;
+      graphCtx.setLineDash([6, 4]);
+      graphCtx.beginPath();
+      graphCtx.moveTo(toX(50), toY(50 - P_NORMAL));
+      graphCtx.lineTo(toX(70), toY(70 - P_NORMAL));
+      graphCtx.stroke();
+      graphCtx.restore();
+
+      // Plot All Recorded Trials from Table
+      state.trials.forEach((trial) => {
+        const cx = toX(Math.max(xMin, Math.min(xMax, trial.inv_v)));
+        const cy = toY(Math.max(yMin, Math.min(yMax, trial.p_lens)));
+        graphCtx.fillStyle = trial.isAligned ? '#16A34A' : '#B91C1C';
+        graphCtx.strokeStyle = '#FFFFFF';
+        graphCtx.lineWidth = 2;
+        graphCtx.beginPath();
+        graphCtx.arc(cx, cy, 6, 0, Math.PI * 2);
+        graphCtx.fill();
+        graphCtx.stroke();
+      });
+
+      // Plot Live Operating Point (Prominent Gold Ring + Core)
+      const liveX = toX(Math.max(xMin, Math.min(xMax, phys.inv_v)));
+      const liveY = toY(Math.max(yMin, Math.min(yMax, state.p_lens)));
+      graphCtx.fillStyle = 'rgba(217, 119, 6, 0.25)';
+      graphCtx.beginPath();
+      graphCtx.arc(liveX, liveY, 10, 0, Math.PI * 2);
+      graphCtx.fill();
+
+      graphCtx.strokeStyle = '#D97706';
+      graphCtx.lineWidth = 2.5;
+      graphCtx.beginPath();
+      graphCtx.arc(liveX, liveY, 6.5, 0, Math.PI * 2);
+      graphCtx.stroke();
+
+      graphCtx.restore();
+    }
+
+    // =========================================================
+    // 8. 8-Column Data Table & CSV Export
+    // =========================================================
+    function recordTrial() {
+      const phys = computePhysics();
+      const entry = {
+        id: state.trials.length + 1,
+        condition: phys.conditionText,
+        v_cm: state.v_cm.toFixed(2),
+        inv_v: parseFloat(phys.inv_v.toFixed(2)),
+        p_lens: parseFloat(state.p_lens.toFixed(2)),
+        target_p: parseFloat(phys.target_p.toFixed(2)),
+        focal_cm: isFinite(phys.f_lens_cm) ? formatSigned(phys.f_lens_cm, 1) : '∞',
+        error_pct: phys.error_pct.toFixed(2),
+        isAligned: phys.isAligned
+      };
+      state.trials.push(entry);
+      renderDataTable();
+      drawLiveGraph(phys);
+      showToast(`تم تسجيل القراءة رقم ${entry.id} في الجدول والرسم البياني`);
+    }
+
+    function clearLog() {
+      state.trials = [];
+      renderDataTable();
+      drawLiveGraph(computePhysics());
+      showToast('تم مسح سجل البيانات (Log Cleared)');
+    }
+
+    function renderDataTable() {
+      const tbody = document.getElementById('dataTableBody');
+      if (state.trials.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="px-4 py-8 text-center text-slate-400 font-semibold">
+              السجل فارغ حالياً — اضغط على "+ تسجيل القراءة في الجدول (Record Trial)" لإضافة قراءة جديدة
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = state.trials.map((t) => `
+        <tr class="hover:bg-slate-50 transition-colors">
+          <td class="px-2 py-2.5 text-center font-bold text-slate-900 en-num">${t.id}</td>
+          <td class="px-2 py-2.5 font-bold text-slate-800">${t.condition}</td>
+          <td class="px-2 py-2.5 en-num">${t.v_cm}</td>
+          <td class="px-2 py-2.5 en-num font-bold text-sky-700">${t.inv_v.toFixed(2)}</td>
+          <td class="px-2 py-2.5 en-num font-bold text-amber-700">${formatSigned(t.p_lens, 2)}</td>
+          <td class="px-2 py-2.5 en-num">${formatSigned(t.target_p, 2)}</td>
+          <td class="px-2 py-2.5 en-num">${t.focal_cm}</td>
+          <td class="px-2 py-2.5 en-num font-bold ${parseFloat(t.error_pct) > 0 ? 'text-amber-800' : 'text-slate-600'}">${t.error_pct}%</td>
+        </tr>
+      `).join('');
+    }
+
+    function exportCSV() {
+      if (state.trials.length === 0) {
+        showToast('لا توجد بيانات للتصدير — سجّل قراءة واحدة على الأقل');
+        return;
+      }
+      const headers = ['#', 'Condition', 'v (cm)', '1/v (m^-1)', 'P_lens (D)', 'Target P (D)', 'f (cm)', 'Error (%)'];
+      const rows = state.trials.map(t => [
+        t.id,
+        `"${t.condition}"`,
+        t.v_cm,
+        t.inv_v.toFixed(2),
+        t.p_lens.toFixed(2),
+        t.target_p.toFixed(2),
+        t.focal_cm,
+        t.error_pct
+      ]);
+      const csv = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const link = document.createElement('a');
+      link.setAttribute('href', encodeURI(csv));
+      link.setAttribute('download', 'ocular_refraction_log.csv');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('تم تصدير الجدول بصيغة CSV بنجاح');
+    }
+
+    // =========================================================
+    // 9. ResizeObserver & Initial Sample Point on Load
+    // =========================================================
+    const resizeObserver = new ResizeObserver(() => {
+      updateSimulation();
+    });
+    resizeObserver.observe(document.getElementById('opticalCanvas').parentElement);
+    resizeObserver.observe(document.getElementById('graphContainer'));
+
+    window.addEventListener('resize', () => {
+      updateSimulation();
+    });
+
+    window.onload = function () {
+      // Pre-populate 1 initial baseline sample row so the table and graph look immediately alive
+      state.trials.push({
+        id: 1,
+        condition: 'عين سليمة (Emmetropia)',
+        v_cm: '1.67',
+        inv_v: 60.00,
+        p_lens: 0.00,
+        target_p: 0.00,
+        focal_cm: '∞',
+        error_pct: '0.00',
+        isAligned: true
+      });
+      renderDataTable();
+      setModelMode('ideal');
+    };
+  </script>
+</body>
+</html>
